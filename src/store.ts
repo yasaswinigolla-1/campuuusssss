@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import type { ReportedItem, User, ItemStatus, MatchQuality, ChatMessage } from './types';
 
 let itemCounter = 0;
@@ -130,13 +130,59 @@ const seedMessages: ChatMessage[] = [
   },
 ];
 
+const ITEMS_KEY = 'campusfind.items';
+const MESSAGES_KEY = 'campusfind.messages';
+const USERS_KEY = 'campusfind.users';
+
+function loadItems(): ReportedItem[] {
+  try {
+    const raw = localStorage.getItem(ITEMS_KEY);
+    if (raw) return JSON.parse(raw) as ReportedItem[];
+  } catch {
+    // ignore malformed storage
+  }
+  return seedItems;
+}
+
+function loadMessages(): ChatMessage[] {
+  try {
+    const raw = localStorage.getItem(MESSAGES_KEY);
+    if (raw) return JSON.parse(raw) as ChatMessage[];
+  } catch {
+    // ignore malformed storage
+  }
+  return seedMessages;
+}
+
+function loadUsers(): User[] {
+  try {
+    const raw = localStorage.getItem(USERS_KEY);
+    if (raw) return JSON.parse(raw) as User[];
+  } catch {
+    // ignore malformed storage
+  }
+  return [{ email: 'demo@campus.edu', name: 'Demo User', password: 'demo123' }];
+}
+
 export function useStore() {
-  const [items, setItems] = useState<ReportedItem[]>(seedItems);
-  const [messages, setMessages] = useState<ChatMessage[]>(seedMessages);
-  const [users, setUsers] = useState<User[]>([
-    { email: 'demo@campus.edu', name: 'Demo User', password: 'demo123' },
-  ]);
+  const [items, setItems] = useState<ReportedItem[]>(loadItems);
+  const [messages, setMessages] = useState<ChatMessage[]>(loadMessages);
+  const [users, setUsers] = useState<User[]>(loadUsers);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+
+  // Persist to localStorage whenever state changes — data survives navigation
+  // and full page reloads instead of resetting to seed values each time.
+  useEffect(() => {
+    try { localStorage.setItem(ITEMS_KEY, JSON.stringify(items)); } catch { /* quota */ }
+  }, [items]);
+
+  useEffect(() => {
+    try { localStorage.setItem(MESSAGES_KEY, JSON.stringify(messages)); } catch { /* quota */ }
+  }, [messages]);
+
+  useEffect(() => {
+    try { localStorage.setItem(USERS_KEY, JSON.stringify(users)); } catch { /* quota */ }
+  }, [users]);
 
   const register = useCallback((email: string, name: string, password: string): string | null => {
     if (users.some((u) => u.email === email)) {
