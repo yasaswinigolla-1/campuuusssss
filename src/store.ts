@@ -161,7 +161,7 @@ function loadUsers(): User[] {
   } catch {
     // ignore malformed storage
   }
-  return [{ email: 'demo@campus.edu', name: 'Demo User', password: 'demo123' }];
+  return [{ email: 'demo@svecw.edu.in', name: 'Demo User', password: 'demo123' }];
 }
 
 export function useStore() {

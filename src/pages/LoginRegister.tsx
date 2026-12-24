@@ -24,8 +24,8 @@ export function LoginRegister({ store, onSuccess }: Props) {
         setError('Please fill in all fields.');
         return;
       }
-      if (!email.includes('@')) {
-        setError('Please enter a valid college email.');
+      if (!email.toLowerCase().endsWith('@svecw.edu.in')) {
+        setError('Only @svecw.edu.in email addresses can register.');
         return;
       }
       if (password.length < 4) {
@@ -43,6 +43,10 @@ export function LoginRegister({ store, onSuccess }: Props) {
     } else {
       if (!email.trim() || !password) {
         setError('Please enter your email and password.');
+        return;
+      }
+      if (!email.toLowerCase().endsWith('@svecw.edu.in')) {
+        setError('Only @svecw.edu.in email addresses can log in.');
         return;
       }
       setLoading(true);
@@ -119,7 +123,7 @@ export function LoginRegister({ store, onSuccess }: Props) {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@campus.edu"
+                  placeholder="you@svecw.edu.in"
                   className="w-full rounded-lg border border-cream-300 bg-cream-50 py-2.5 pl-10 pr-3 text-sm text-navy-700 placeholder:text-navy-300 focus:border-navy-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-navy-200"
                 />
               </div>
@@ -148,7 +152,7 @@ export function LoginRegister({ store, onSuccess }: Props) {
 
           {mode === 'login' && (
             <p className="mt-4 text-center text-xs text-navy-400">
-              Try the demo: <span className="font-medium text-navy-500">demo@campus.edu / demo123</span>
+              Try the demo: <span className="font-medium text-navy-500">demo@svecw.edu.in / demo123</span>
             </p>
           )}
         </div>

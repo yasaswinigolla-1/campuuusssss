@@ -2,8 +2,9 @@
 
 ## Product intent & audience
 
-- App is a community lost & found board: users post lost items, claim items, and chat about them.
-- Current data is per-device/per-browser; a shared, multi-user board via Supabase is the identified future direction.
+- Community lost & found board for SVECW college: users post lost items, claim items, and chat about them.
+- Audience restricted to the college community — sign-up and login only accept `@svecw.edu.in` email addresses; other domains are rejected with an explanatory message.
+- Current data is per-device/per-browser; shared multi-user board via Supabase remains the identified future direction.
 
 ## Brand personality & voice
 
@@ -11,17 +12,22 @@
 
 ## Visual design & UX direction
 
-- Interface uses compass, search, inbox-style Lucide icons; implies a utility/portal layout with discoverability features (search, inbox/notifications).
+- Compass, search, inbox-style Lucide icons; utility/portal layout with discoverability features (search, inbox/notifications).
+- Sign-up box includes a hint showing the required `@svecw.edu.in` email format.
 
 ## Decisions, constraints & rationale
 
 - Stack: React + TypeScript, Vite, Tailwind CSS, Lucide React (see `.bolt/prompt` for global styling/icon and import rules).
-- Persistence implemented via browser localStorage so items, claims, and chats survive reloads.
-- Supabase is connected and a database schema file exists, but tables were never created; app intentionally runs on browser storage for now.
-- Known limitation: localStorage data is per-device/per-browser — wiring Supabase properly is the path to shared data across users.
+- Persistence via browser localStorage so items, claims, and chats survive reloads.
+- Supabase is connected and a schema file exists, but tables were never created; app intentionally runs on browser storage for now.
+- Email domain restriction (`@svecw.edu.in`) is enforced in the store for both registration and login validation.
+- A demo account exists using the restricted domain (credentials live in app code/storage; never record them in memory).
+- Legacy accounts saved in a browser with non-college emails can no longer log in, though they remain in storage.
+- Known limitation: localStorage data is per-device/per-browser — wiring Supabase properly is the path to shared data.
 
 ## Open questions & assumptions
 
-- Does the user want a shared cross-device board (i.e., migrate localStorage data model to Supabase tables now)?
-- Schema file contents not yet applied; whether it matches current localStorage data model is unverified.
-- No auth is in place yet; if Supabase is wired up, authentication requirements will need defining (store any credentials in secure config, never in code or memory).
+- Does the user want a shared cross-device board (migrate localStorage data model to Supabase tables now)?
+- Schema file contents not yet applied; whether they match the current localStorage data model is unverified.
+- Auth exists only as local/demo logic; if Supabase is wired up, real authentication will need defining (store credentials in secure config, never in code or memory).
+- Is hard-blocking non-college emails acceptable long-term, or should there be an admin/bypass path?
