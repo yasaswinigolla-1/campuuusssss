@@ -9,15 +9,17 @@ import { Browse } from './pages/Browse';
 import { ItemDetail } from './pages/ItemDetail';
 import { ClaimRequests } from './pages/ClaimRequests';
 import { Chat } from './pages/Chat';
-import type { Page, ReportedItem } from './types';
+import type { Page, ReportedItem, ItemType } from './types';
 
 function AppContent() {
   const store = useStore();
   const [page, setPage] = useState<Page>('login');
   const [selectedItem, setSelectedItem] = useState<ReportedItem | null>(null);
   const [chatItem, setChatItem] = useState<ReportedItem | null>(null);
+  const [reportType, setReportType] = useState<ItemType>('lost');
 
-  function navigate(p: Page) {
+  function navigate(p: Page, type?: ItemType) {
+    if (type) setReportType(type);
     setPage(p);
   }
 
@@ -55,7 +57,7 @@ function AppContent() {
       />
       <main>
         {page === 'home' && <Home onNavigate={navigate} userName={store.currentUser.name} />}
-        {page === 'report' && <Report store={store} onDone={() => navigate('browse')} />}
+        {page === 'report' && <Report store={store} initialType={reportType} onDone={() => navigate('browse')} />}
         {page === 'browse' && <Browse store={store} onSelectItem={handleSelectItem} />}
         {page === 'detail' && selectedItem && (
           <ItemDetail

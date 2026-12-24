@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, useEffect, type FormEvent } from 'react';
 import { Upload, X, ImageOff, ShieldCheck, AlertCircle } from 'lucide-react';
 import type { Store } from '../store';
 import type { ItemType } from '../types';
@@ -6,12 +6,17 @@ import { useToast } from '../components/Toast';
 
 interface Props {
   store: Store;
+  initialType: ItemType;
   onDone: () => void;
 }
 
-export function Report({ store, onDone }: Props) {
+export function Report({ store, initialType, onDone }: Props) {
   const { show } = useToast();
-  const [type, setType] = useState<ItemType>('lost');
+  const [type, setType] = useState<ItemType>(initialType);
+
+  useEffect(() => {
+    setType(initialType);
+  }, [initialType]);
   const [name, setName] = useState('');
   const [location, setLocation] = useState('');
   const [date, setDate] = useState('');
