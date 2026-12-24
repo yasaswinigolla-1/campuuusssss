@@ -1,16 +1,18 @@
-import { Inbox, Check, X, MessageSquare, ShieldCheck, User as UserIcon, MessagesSquare } from 'lucide-react';
+import { Inbox, Check, X, MessageSquare, ShieldCheck, User as UserIcon, MessagesSquare, Send, History, Eye } from 'lucide-react';
 import type { Store } from '../store';
 import type { MatchQuality, ReportedItem } from '../types';
-import { TypePill, MatchPill } from '../components/StatusPill';
+import { TypePill, MatchPill, StatusPill } from '../components/StatusPill';
 import { useToast } from '../components/Toast';
 
 interface Props {
   store: Store;
   onOpenChat: (item: ReportedItem) => void;
+  onViewProgress: (item: ReportedItem) => void;
 }
 
-export function ClaimRequests({ store, onOpenChat }: Props) {
+export function ClaimRequests({ store, onOpenChat, onViewProgress }: Props) {
   const { show } = useToast();
+  const userName = store.currentUser?.name ?? '';
 
   const pendingItems = store.items.filter(
     (i) => i.status === 'pending' && i.reportedBy === store.currentUser?.name,
@@ -18,6 +20,11 @@ export function ClaimRequests({ store, onOpenChat }: Props) {
 
   const approvedItems = store.items.filter(
     (i) => i.status === 'approved' && i.reportedBy === store.currentUser?.name,
+  );
+
+  // Items where the current user submitted the claim/request (as claimant)
+  const myClaims = store.items.filter(
+    (i) => i.claimantName === userName && i.reportedBy !== userName,
   );
 
   function handleApprove(itemId: string, isLost: boolean) {
@@ -47,7 +54,7 @@ export function ClaimRequests({ store, onOpenChat }: Props) {
         </p>
       </div>
 
-      {pendingItems.length === 0 && approvedItems.length === 0 ? (
+      {pendingItems.length === 0 && approvedItems.length === 0 && myClaims.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-cream-300 bg-cream-50 py-16 text-center">
           <Inbox className="mb-3 h-10 w-10 text-cream-300" />
           <p className="text-sm font-medium text-navy-500">No requests right now</p>
@@ -202,6 +209,77 @@ export function ClaimRequests({ store, onOpenChat }: Props) {
                     </div>
                   );
                 })}
+              </div>
+            </div>
+          )}
+
+          {/* My claims — items the current user claimed/requested return for */}
+          {myClaims.length > 0 && (
+            <div>
+              <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-navy-400">
+                My requests ({myClaims.length})
+              </h2>
+              <div className="space-y-4">
+                {myClaims.map((item) => (
+                  <div key={item.id} className="rounded-xl border border-cream-200 bg-white p-5">
+                    <div className="mb-3 flex items-start justify-between gap-3">
+                      <div>
+                        <div className="mb-1.5 flex items-center gap-2">
+                          <h3 className="font-serif text-lg font-semibold text-navy-800">{item.name}</h3>
+                          <TypePill type={item.type} />
+                        </div>
+                        <p className="text-xs text-navy-400">
+                          {item.location} · {new Date(item.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                        </p>
+                      </div>
+                      <StatusPill status={item.status} />
+                    </div>
+
+                    <div className="mb-4 rounded-lg border border-cream-100 bg-cream-50 p-4">
+                      <p className="text-xs font-medium text-navy-400">Your message</p>
+                      <p className="mt-0.5 text-sm text-navy-600">{item.claimText ?? 'No details provided.'}</p>
+                      {item.status === 'pending' && (
+                        <p className="mt-2 text-xs font-medium text-amber-600">
+                          Waiting for the reporter to review your request.
+                        </p>
+                      )}
+                      {item.status === 'approved' && (
+                        <p className="mt-2 text-xs font-medium text-sage-600">
+                          Approved! Chat to arrange the handover.
+                        </p>
+                      )}
+                      {item.status === 'returned' && (
+                        <p className="mt-2 text-xs font-medium text-sage-600">
+                          This item has been returned. All done!
+                        </p>
+                      )}
+                      {item.status === 'open' && (
+                        <p className="mt-2 text-xs font-medium text-navy-400">
+                          Your request was declined — the item is open again.
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex gap-3">
+                      <button
+                        onClick={() => onViewProgress(item)}
+                        className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-cream-300 bg-white py-2.5 text-sm font-semibold text-navy-600 transition-colors hover:bg-cream-50"
+                      >
+                        <History className="h-4 w-4" />
+                        View progress
+                      </button>
+                      {(item.status === 'approved' || item.status === 'returned') && (
+                        <button
+                          onClick={() => onOpenChat(item)}
+                          className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-navy-700 py-2.5 text-sm font-semibold text-cream-50 transition-colors hover:bg-navy-800"
+                        >
+                          <MessagesSquare className="h-4 w-4" />
+                          Open chat
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           )}

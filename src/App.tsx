@@ -42,6 +42,11 @@ function AppContent() {
     setPage('chat');
   }
 
+  function handleViewProgress(item: ReportedItem) {
+    setSelectedItem(item);
+    setPage('detail');
+  }
+
   // Not logged in → show login/register
   if (!store.currentUser || page === 'login') {
     return <LoginRegister store={store} onSuccess={handleLoginSuccess} />;
@@ -68,7 +73,7 @@ function AppContent() {
             onNavigateClaims={() => navigate('claims')}
           />
         )}
-        {page === 'claims' && <ClaimRequests store={store} onOpenChat={handleOpenChat} />}
+        {page === 'claims' && <ClaimRequests store={store} onOpenChat={handleOpenChat} onViewProgress={handleViewProgress} />}
         {page === 'chat' && chatItem && (
           <Chat store={store} item={chatItem} onBack={() => navigate('claims')} />
         )}

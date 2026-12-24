@@ -2,7 +2,7 @@
 
 ## Product intent & audience
 
-- Community lost & found board for SVECW college: users post lost items, claim items, and chat about them.
+- Community lost & found board for SVECW college: users post lost items, claim items (including return requests), and chat about them.
 - Audience restricted to the college community — sign-up and login only accept `@svecw.edu.in` email addresses; other domains are rejected with an explanatory message.
 - Current data is per-device/per-browser; shared multi-user board via Supabase remains the identified future direction.
 
@@ -14,6 +14,7 @@
 
 - Compass, search, inbox-style Lucide icons; utility/portal layout with discoverability features (search, inbox/notifications).
 - Sign-up box includes a hint showing the required `@svecw.edu.in` email format.
+- Pattern preference: status/progress info should surface directly on relevant pages rather than requiring users to hunt through item lists (e.g., "My requests" section on Claim Requests page).
 
 ## Decisions, constraints & rationale
 
@@ -22,6 +23,7 @@
 - Supabase is connected and a schema file exists, but tables were never created; app intentionally runs on browser storage for now.
 - Email domain restriction (`@svecw.edu.in`) is enforced in the store for both registration and login validation.
 - A demo account exists using the restricted domain (credentials live in app code/storage; never record them in memory).
+- Claim Requests page now includes a "My requests" section: lists items the user has claimed/asked to return, with item, status, and message; "View progress" opens the item's progress tracker, and approved requests get an "Open chat" button for handover coordination.
 - Legacy accounts saved in a browser with non-college emails can no longer log in, though they remain in storage.
 - Known limitation: localStorage data is per-device/per-browser — wiring Supabase properly is the path to shared data.
 
