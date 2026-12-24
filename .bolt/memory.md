@@ -23,7 +23,8 @@
 - Supabase is connected and a schema file exists, but tables were never created; app intentionally runs on browser storage for now.
 - Email domain restriction (`@svecw.edu.in`) is enforced in the store for both registration and login validation.
 - A demo account exists using the restricted domain (credentials live in app code/storage; never record them in memory).
-- Claim Requests page now includes a "My requests" section: lists items the user has claimed/asked to return, with item, status, and message; "View progress" opens the item's progress tracker, and approved requests get an "Open chat" button for handover coordination.
+- Return = case closed: marking an item as returned automatically deletes the item and its chat history — no manual cleanup needed.
+- Claim Requests page includes a "My requests" section: lists items the user has claimed/asked to return, with item, status, and message; "View progress" opens the item's progress tracker, and approved requests get an "Open chat" button for handover coordination.
 - Legacy accounts saved in a browser with non-college emails can no longer log in, though they remain in storage.
 - Known limitation: localStorage data is per-device/per-browser — wiring Supabase properly is the path to shared data.
 
@@ -33,3 +34,4 @@
 - Schema file contents not yet applied; whether they match the current localStorage data model is unverified.
 - Auth exists only as local/demo logic; if Supabase is wired up, real authentication will need defining (store credentials in secure config, never in code or memory).
 - Is hard-blocking non-college emails acceptable long-term, or should there be an admin/bypass path?
+- Auto-deletion on return is destructive (chat history lost); confirm this is desired vs. archiving closed cases.

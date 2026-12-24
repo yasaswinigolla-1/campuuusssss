@@ -246,11 +246,9 @@ export function useStore() {
   }, []);
 
   const markReturned = useCallback((itemId: string) => {
-    setItems((prev) =>
-      prev.map((item) =>
-        item.id === itemId ? { ...item, status: 'returned' as ItemStatus } : item,
-      ),
-    );
+    // Once returned, the case is closed: remove the item and its chat messages
+    setItems((prev) => prev.filter((item) => item.id !== itemId));
+    setMessages((prev) => prev.filter((msg) => msg.itemId !== itemId));
   }, []);
 
   const setMatchQuality = useCallback((itemId: string, quality: MatchQuality) => {
