@@ -4,7 +4,6 @@
 
 - Community lost & found board for SVECW college: users post lost items, claim items (including return requests), and chat about them.
 - Audience restricted to the college community — sign-up and login only accept `@svecw.edu.in` email addresses; other domains are rejected with an explanatory message.
-- Current data is per-device/per-browser; shared multi-user board via Supabase remains the identified future direction.
 
 ## Brand personality & voice
 
@@ -19,19 +18,16 @@
 ## Decisions, constraints & rationale
 
 - Stack: React + TypeScript, Vite, Tailwind CSS, Lucide React (see `.bolt/prompt` for global styling/icon and import rules).
-- Persistence via browser localStorage so items, claims, and chats survive reloads.
-- Supabase is connected and a schema file exists, but tables were never created; app intentionally runs on browser storage for now.
-- Email domain restriction (`@svecw.edu.in`) is enforced in the store for both registration and login validation.
-- A demo account exists using the restricted domain (credentials live in app code/storage; never record them in memory).
-- Return = case closed: marking an item as returned automatically deletes the item and its chat history — no manual cleanup needed.
-- Claim Requests page includes a "My requests" section: lists items the user has claimed/asked to return, with item, status, and message; "View progress" opens the item's progress tracker, and approved requests get an "Open chat" button for handover coordination.
-- Legacy accounts saved in a browser with non-college emails can no longer log in, though they remain in storage.
-- Known limitation: localStorage data is per-device/per-browser — wiring Supabase properly is the path to shared data.
+- Persistence is still browser localStorage; Supabase migration was requested but is blocked because the user's Supabase project is paused (free-tier projects pause after ~1 week of inactivity). User must restore it from the Supabase dashboard before backend work can proceed.
+- Agreed migration plan (pending project restore): create tables for items, claims, and chat messages from the existing schema; add real email sign-in restricted to `@svecw.edu.in`; enable RLS — any signed-in user can view items, only the poster can edit/delete their item, only claimant and poster can read a claim and its chat. Keep the current design/UI intact.
+- Supabase is connected in the app and a schema file exists, but tables were never created; localStorage remains the active data layer.
+- Return = case closed: marking an item as returned deletes the item and its chat history.
+- Claim Requests page includes a "My requests" section with item, status, and message; "View progress" opens the item's tracker; approved requests get an "Open chat" button.
+- Demo credentials must stay in app code/secure storage, never in memory or this file.
 
 ## Open questions & assumptions
 
-- Does the user want a shared cross-device board (migrate localStorage data model to Supabase tables now)?
-- Schema file contents not yet applied; whether they match the current localStorage data model is unverified.
-- Auth exists only as local/demo logic; if Supabase is wired up, real authentication will need defining (store credentials in secure config, never in code or memory).
+- Once the Supabase project is restored: migrate the localStorage data model to the tables (schema file contents not yet verified against it), and replace local/demo auth with Supabase email sign-in.
+- Should existing per-device localStorage data be migrated to the shared board, or discarded on switchover?
 - Is hard-blocking non-college emails acceptable long-term, or should there be an admin/bypass path?
-- Auto-deletion on return is destructive (chat history lost); confirm this is desired vs. archiving closed cases.
+- Auto-deletion on return is destructive (chat history lost); confirm this is desired vs. archiving closed cases once data is server-side.
