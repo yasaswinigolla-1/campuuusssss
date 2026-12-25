@@ -51,11 +51,16 @@ export function Report({ store, initialType, onDone }: Props) {
       date,
       photo,
       privateDetail: type === 'found' ? privateDetail.trim() : null,
-      reportedBy: store.currentUser?.name ?? 'Anonymous',
-    });
-    setLoading(false);
-    show(type === 'lost' ? 'Lost item reported successfully!' : 'Found item reported successfully!', 'success');
-    onDone();
+    })
+      .then(() => {
+        setLoading(false);
+        show(type === 'lost' ? 'Lost item reported successfully!' : 'Found item reported successfully!', 'success');
+        onDone();
+      })
+      .catch((err) => {
+        setLoading(false);
+        setError(err.message || 'Something went wrong. Please try again.');
+      });
   }
 
   return (

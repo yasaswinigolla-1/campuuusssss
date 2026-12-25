@@ -48,6 +48,14 @@ function AppContent() {
   }
 
   // Not logged in → show login/register
+  if (!store.authReady) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-cream-50">
+        <p className="text-sm text-navy-400">Loading…</p>
+      </div>
+    );
+  }
+
   if (!store.currentUser || page === 'login') {
     return <LoginRegister store={store} onSuccess={handleLoginSuccess} />;
   }

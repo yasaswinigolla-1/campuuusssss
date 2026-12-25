@@ -1,282 +1,369 @@
-import { useState, useCallback, useEffect } from 'react';
-import type { ReportedItem, User, ItemStatus, MatchQuality, ChatMessage } from './types';
+import { useState, useCallback, useEffect, useRef } from 'react';
+import { supabase } from './supabase';
+import type { ReportedItem, User, ItemStatus, MatchQuality, ChatMessage, ItemType } from './types';
+import type { DbClaim } from './types-db';
 
-let itemCounter = 0;
-function genId() {
-  itemCounter += 1;
-  return `item-${Date.now()}-${itemCounter}`;
-}
+const ALLOWED_DOMAIN = '@svecw.edu.in';
 
-let msgCounter = 0;
-function genMsgId() {
-  msgCounter += 1;
-  return `msg-${Date.now()}-${msgCounter}`;
-}
-
-const seedItems: ReportedItem[] = [
-  {
-    id: genId(),
-    type: 'lost',
-    name: 'Blue Hydro Flask',
-    location: 'Library, 2nd floor',
-    date: '2026-08-28',
-    photo: null,
-    privateDetail: null,
-    status: 'pending',
-    claimText: 'I spotted this bottle in the library near the study rooms. It has a sticker that says "Maya\'s Hydration Station" on the bottom.',
-    claimantName: 'Taylor Brooks',
-    matchQuality: 'good',
-    reportedBy: 'Maya Chen',
-    createdAt: Date.now() - 86400000 * 5,
-  },
-  {
-    id: genId(),
-    type: 'found',
-    name: 'Black leather wallet',
-    location: 'Cafeteria, table 4',
-    date: '2026-08-30',
-    photo: null,
-    privateDetail: 'Contains a student ID for "Jordan Park" and a loyalty card for Blue Bottle Coffee.',
-    status: 'pending',
-    claimText: 'I lost it at the cafeteria on Friday. It has my student ID inside — Jordan Park, and a Blue Bottle Coffee punch card with 7 stamps.',
-    claimantName: 'Jordan Park',
-    matchQuality: 'good',
-    reportedBy: 'Demo User',
-    createdAt: Date.now() - 86400000 * 3,
-  },
-  {
-    id: genId(),
-    type: 'found',
-    name: 'AirPods case (2nd gen)',
-    location: 'Gym locker room',
-    date: '2026-09-01',
-    photo: null,
-    privateDetail: 'Left AirPod has a small scratch on the stem. Engraving on the back says "Keep going."',
-    status: 'open',
-    claimText: null,
-    claimantName: null,
-    matchQuality: null,
-    reportedBy: 'Alex Kim',
-    createdAt: Date.now() - 86400000 * 1,
-  },
-  {
-    id: genId(),
-    type: 'lost',
-    name: 'Organic Chemistry textbook',
-    location: 'Science Building, Room 204',
-    date: '2026-08-25',
-    photo: null,
-    privateDetail: null,
-    status: 'open',
-    claimText: null,
-    claimantName: null,
-    matchQuality: null,
-    reportedBy: 'Priya Sharma',
-    createdAt: Date.now() - 86400000 * 8,
-  },
-  {
-    id: genId(),
-    type: 'found',
-    name: 'Student ID card',
-    location: 'Bus stop, Main Gate',
-    date: '2026-09-02',
-    photo: null,
-    privateDetail: 'Name on card: "Taylor Brooks". Student ID number ends in 4729.',
-    status: 'open',
-    claimText: null,
-    claimantName: null,
-    matchQuality: null,
-    reportedBy: 'Chris Lee',
-    createdAt: Date.now() - 3600000 * 5,
-  },
-  {
-    id: genId(),
-    type: 'lost',
-    name: 'Gray Jansport backpack',
-    location: 'Quad, near the fountain',
-    date: '2026-09-01',
-    photo: null,
-    privateDetail: null,
-    status: 'returned',
-    claimText: 'It has a small pin of a sunflower on the front pocket. My laptop is inside with a sticker that says "Hello World."',
-    claimantName: 'Jamie Wong',
-    matchQuality: 'good',
-    reportedBy: 'Sam Rivera',
-    createdAt: Date.now() - 86400000 * 2,
-  },
-];
-
-const seedMessages: ChatMessage[] = [
-  {
-    id: genMsgId(),
-    itemId: seedItems[5].id,
-    sender: 'Sam Rivera',
-    text: 'Hi Jamie! I found your backpack near the fountain. When would be a good time to meet?',
-    createdAt: Date.now() - 86400000 * 2 + 3600000,
-  },
-  {
-    id: genMsgId(),
-    itemId: seedItems[5].id,
-    sender: 'Jamie Wong',
-    text: 'Oh thank you so much! I have class until 3pm today. Can we meet at the quad around 3:15?',
-    createdAt: Date.now() - 86400000 * 2 + 7200000,
-  },
-  {
-    id: genMsgId(),
-    itemId: seedItems[5].id,
-    sender: 'Sam Rivera',
-    text: 'Perfect, I\'ll be there at 3:15. I\'ll be wearing a blue jacket.',
-    createdAt: Date.now() - 86400000 * 2 + 10800000,
-  },
-];
-
-const ITEMS_KEY = 'campusfind.items';
-const MESSAGES_KEY = 'campusfind.messages';
-const USERS_KEY = 'campusfind.users';
-
-function loadItems(): ReportedItem[] {
-  try {
-    const raw = localStorage.getItem(ITEMS_KEY);
-    if (raw) return JSON.parse(raw) as ReportedItem[];
-  } catch {
-    // ignore malformed storage
-  }
-  return seedItems;
-}
-
-function loadMessages(): ChatMessage[] {
-  try {
-    const raw = localStorage.getItem(MESSAGES_KEY);
-    if (raw) return JSON.parse(raw) as ChatMessage[];
-  } catch {
-    // ignore malformed storage
-  }
-  return seedMessages;
-}
-
-function loadUsers(): User[] {
-  try {
-    const raw = localStorage.getItem(USERS_KEY);
-    if (raw) return JSON.parse(raw) as User[];
-  } catch {
-    // ignore malformed storage
-  }
-  return [{ email: 'demo@svecw.edu.in', name: 'Demo User', password: 'demo123' }];
+function isCollegeEmail(email: string) {
+  return email.toLowerCase().endsWith(ALLOWED_DOMAIN);
 }
 
 export function useStore() {
-  const [items, setItems] = useState<ReportedItem[]>(loadItems);
-  const [messages, setMessages] = useState<ChatMessage[]>(loadMessages);
-  const [users, setUsers] = useState<User[]>(loadUsers);
+  const [items, setItems] = useState<ReportedItem[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const claimsCache = useRef<DbClaim[]>([]);
 
-  // Persist to localStorage whenever state changes — data survives navigation
-  // and full page reloads instead of resetting to seed values each time.
+  // --- session bootstrap + refresh loop ---
   useEffect(() => {
-    try { localStorage.setItem(ITEMS_KEY, JSON.stringify(items)); } catch { /* quota */ }
-  }, [items]);
+    let cancelled = false;
 
-  useEffect(() => {
-    try { localStorage.setItem(MESSAGES_KEY, JSON.stringify(messages)); } catch { /* quota */ }
-  }, [messages]);
+    async function init() {
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (cancelled) return;
 
-  useEffect(() => {
-    try { localStorage.setItem(USERS_KEY, JSON.stringify(users)); } catch { /* quota */ }
-  }, [users]);
-
-  const register = useCallback((email: string, name: string, password: string): string | null => {
-    if (users.some((u) => u.email === email)) {
-      return 'An account with this email already exists.';
+      if (sessionData.session?.user) {
+        const u = sessionData.session.user;
+        setCurrentUser({
+          id: u.id,
+          email: u.email ?? '',
+          name: (u.user_metadata?.name as string) || u.email?.split('@')[0] || 'User',
+        });
+        await reloadAll(u.id);
+      }
+      if (!cancelled) setAuthReady(true);
     }
-    const newUser: User = { email, name, password };
-    setUsers((prev) => [...prev, newUser]);
-    setCurrentUser(newUser);
-    return null;
-  }, [users]);
 
-  const login = useCallback((email: string, password: string): string | null => {
-    const user = users.find((u) => u.email === email && u.password === password);
-    if (!user) return 'Invalid email or password.';
-    setCurrentUser(user);
-    return null;
-  }, [users]);
+    init();
 
-  const logout = useCallback(() => setCurrentUser(null), []);
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      (async () => {
+        if (event === 'SIGNED_OUT') {
+          setCurrentUser(null);
+          setItems([]);
+          setMessages([]);
+        } else if (session?.user) {
+          const u = session.user;
+          setCurrentUser({
+            id: u.id,
+            email: u.email ?? '',
+            name: (u.user_metadata?.name as string) || u.email?.split('@')[0] || 'User',
+          });
+          await reloadAll(u.id);
+        }
+      })();
+    });
 
-  const addItem = useCallback((item: Omit<ReportedItem, 'id' | 'createdAt' | 'status' | 'claimText' | 'claimantName' | 'matchQuality'>) => {
-    const newItem: ReportedItem = {
-      ...item,
-      id: genId(),
-      createdAt: Date.now(),
-      status: 'open',
-      claimText: null,
-      claimantName: null,
-      matchQuality: null,
+    return () => {
+      cancelled = true;
+      sub.subscription.unsubscribe();
     };
-    setItems((prev) => [newItem, ...prev]);
-    return newItem;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const submitClaim = useCallback((itemId: string, claimText: string, claimantName: string) => {
+  // --- data loading ---
+  async function reloadAll(userId: string | null) {
+    const { data: itemsData, error: itemsErr } = await supabase
+      .from('items')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (itemsErr) {
+      setAuthError(itemsErr.message);
+      return;
+    }
+
+    // Claims visible to me (RLS filters to poster/claimant)
+    const { data: claimsData, error: claimsErr } = await supabase
+      .from('claims')
+      .select('*');
+    if (claimsErr) {
+      setAuthError(claimsErr.message);
+      return;
+    }
+    claimsCache.current = claimsData ?? [];
+
+    // Messages for those claims
+    let msgs: ChatMessage[] = [];
+    if (claimsData && claimsData.length > 0) {
+      const { data: msgData, error: msgErr } = await supabase
+        .from('chat_messages')
+        .select('*')
+        .in('claim_id', claimsData.map((c) => c.id))
+        .order('created_at', { ascending: true });
+      if (!msgErr && msgData) {
+        msgs = msgData.map((m) => ({
+          id: m.id,
+          itemId: m.claim_id,
+          sender: m.sender_name,
+          text: m.text,
+          createdAt: new Date(m.created_at).getTime(),
+        }));
+      }
+    }
+
+    setMessages(msgs);
+    setItems(
+      (itemsData ?? []).map((row) => {
+        const myClaim = claimsData?.find(
+          (c) => c.item_id === row.id && c.claimant_id === userId,
+        );
+        const anyClaim = claimsData?.find((c) => c.item_id === row.id);
+        return {
+          id: row.id,
+          type: row.type as ItemType,
+          name: row.name,
+          location: row.location,
+          date: row.date,
+          photo: row.photo,
+          privateDetail: row.private_detail,
+          status: row.status as ItemStatus,
+          claimText: anyClaim?.claim_text ?? null,
+          claimantName: anyClaim?.claimant_name ?? null,
+          claimantId: anyClaim?.claimant_id ?? null,
+          matchQuality: anyClaim?.match_quality ?? null,
+          reportedBy: row.reported_by,
+          reporterId: row.reporter_id,
+          claimId: anyClaim?.id ?? null,
+          createdAt: new Date(row.created_at).getTime(),
+        };
+      }),
+    );
+  }
+
+  // --- auth ---
+  const register = useCallback(
+    async (email: string, name: string, password: string): Promise<string | null> => {
+      if (!isCollegeEmail(email)) {
+        return `Only ${ALLOWED_DOMAIN} email addresses can register.`;
+      }
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { data: { name } },
+      });
+      if (error) return error.message;
+      // Email confirmation is off, so a session is created immediately.
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (sessionData.session?.user) {
+        const u = sessionData.session.user;
+        setCurrentUser({
+          id: u.id,
+          email: u.email ?? '',
+          name: (u.user_metadata?.name as string) || name,
+        });
+        await reloadAll(u.id);
+      }
+      return null;
+    },
+    [],
+  );
+
+  const login = useCallback(
+    async (email: string, password: string): Promise<string | null> => {
+      if (!isCollegeEmail(email)) {
+        return `Only ${ALLOWED_DOMAIN} email addresses can log in.`;
+      }
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) return error.message;
+      return null;
+    },
+    [],
+  );
+
+  const logout = useCallback(async () => {
+    await supabase.auth.signOut();
+    setCurrentUser(null);
+    setItems([]);
+    setMessages([]);
+  }, []);
+
+  // --- items ---
+  const addItem = useCallback(
+    async (
+      item: Omit<ReportedItem, 'id' | 'createdAt' | 'status' | 'claimText' | 'claimantName' | 'claimantId' | 'matchQuality' | 'reportedBy' | 'reporterId' | 'claimId'>,
+    ) => {
+      if (!currentUser) throw new Error('Not signed in');
+      const { data, error } = await supabase
+        .from('items')
+        .insert({
+          reporter_id: currentUser.id,
+          type: item.type,
+          name: item.name,
+          location: item.location,
+          date: item.date,
+          photo: item.photo,
+          private_detail: item.privateDetail,
+          reported_by: currentUser.name,
+        })
+        .select()
+        .single();
+      if (error) throw new Error(error.message);
+      const created: ReportedItem = {
+        id: data.id,
+        type: data.type as ItemType,
+        name: data.name,
+        location: data.location,
+        date: data.date,
+        photo: data.photo,
+        privateDetail: data.private_detail,
+        status: data.status as ItemStatus,
+        claimText: null,
+        claimantName: null,
+        claimantId: null,
+        matchQuality: null,
+        reportedBy: data.reported_by,
+        reporterId: data.reporter_id,
+        claimId: null,
+        createdAt: new Date(data.created_at).getTime(),
+      };
+      setItems((prev) => [created, ...prev]);
+      return created;
+    },
+    [currentUser],
+  );
+
+  const deleteItem = useCallback(
+    async (itemId: string) => {
+      const { error } = await supabase.from('items').delete().eq('id', itemId);
+      if (error) throw new Error(error.message);
+      setItems((prev) => prev.filter((item) => item.id !== itemId));
+      setMessages((prev) => {
+        const claimIds = claimsCache.current
+          .filter((c) => c.item_id === itemId)
+          .map((c) => c.id);
+        return prev.filter((msg) => !claimIds.includes(msg.itemId));
+      });
+    },
+    [],
+  );
+
+  // --- claims ---
+  const submitClaim = useCallback(
+    async (itemId: string, claimText: string, claimantName: string) => {
+      if (!currentUser) throw new Error('Not signed in');
+      const { data, error } = await supabase
+        .from('claims')
+        .insert({
+          item_id: itemId,
+          claimant_id: currentUser.id,
+          claimant_name: claimantName,
+          claim_text: claimText,
+        })
+        .select()
+        .single();
+      if (error) throw new Error(error.message);
+
+      // Flip the item to pending
+      await supabase.from('items').update({ status: 'pending' }).eq('id', itemId);
+
+      claimsCache.current = [...claimsCache.current, data];
+      setItems((prev) =>
+        prev.map((it) =>
+          it.id === itemId
+            ? {
+                ...it,
+                status: 'pending' as ItemStatus,
+                claimText: data.claim_text,
+                claimantName: data.claimant_name,
+                claimantId: data.claimant_id,
+                matchQuality: 'unsure' as MatchQuality,
+                claimId: data.id,
+              }
+            : it,
+        ),
+      );
+    },
+    [currentUser],
+  );
+
+  const approveClaim = useCallback(async (itemId: string) => {
+    const claim = claimsCache.current.find((c) => c.item_id === itemId);
+    if (!claim) return;
+    await supabase.from('claims').update({ status: 'approved' }).eq('id', claim.id);
+    await supabase.from('items').update({ status: 'approved' }).eq('id', itemId);
+    claimsCache.current = claimsCache.current.map((c) =>
+      c.id === claim.id ? { ...c, status: 'approved' as const } : c,
+    );
     setItems((prev) =>
-      prev.map((item) =>
-        item.id === itemId
-          ? { ...item, status: 'pending' as ItemStatus, claimText, claimantName, matchQuality: 'unsure' as MatchQuality }
-          : item,
+      prev.map((it) => (it.id === itemId ? { ...it, status: 'approved' as ItemStatus } : it)),
+    );
+  }, []);
+
+  const rejectClaim = useCallback(async (itemId: string) => {
+    const claim = claimsCache.current.find((c) => c.item_id === itemId);
+    if (!claim) return;
+    await supabase.from('claims').update({ status: 'rejected' }).eq('id', claim.id);
+    await supabase.from('items').update({ status: 'open' }).eq('id', itemId);
+    claimsCache.current = claimsCache.current.filter((c) => c.id !== claim.id);
+    setItems((prev) =>
+      prev.map((it) =>
+        it.id === itemId
+          ? { ...it, status: 'open' as ItemStatus, claimText: null, claimantName: null, claimantId: null, matchQuality: null, claimId: null }
+          : it,
       ),
     );
   }, []);
 
-  const approveClaim = useCallback((itemId: string) => {
+  const markReturned = useCallback(
+    async (itemId: string) => {
+      // Once returned, the case is closed: remove the item and its chat messages
+      await deleteItem(itemId);
+    },
+    [deleteItem],
+  );
+
+  const setMatchQuality = useCallback(async (itemId: string, quality: MatchQuality) => {
+    const claim = claimsCache.current.find((c) => c.item_id === itemId);
+    if (!claim) return;
+    await supabase.from('claims').update({ match_quality: quality }).eq('id', claim.id);
+    claimsCache.current = claimsCache.current.map((c) =>
+      c.id === claim.id ? { ...c, match_quality: quality } : c,
+    );
     setItems((prev) =>
-      prev.map((item) =>
-        item.id === itemId ? { ...item, status: 'approved' as ItemStatus } : item,
-      ),
+      prev.map((it) => (it.id === itemId ? { ...it, matchQuality: quality } : it)),
     );
   }, []);
 
-  const rejectClaim = useCallback((itemId: string) => {
-    setItems((prev) =>
-      prev.map((item) =>
-        item.id === itemId
-          ? { ...item, status: 'open' as ItemStatus, claimText: null, claimantName: null, matchQuality: null }
-          : item,
-      ),
-    );
-  }, []);
-
-  const markReturned = useCallback((itemId: string) => {
-    // Once returned, the case is closed: remove the item and its chat messages
-    setItems((prev) => prev.filter((item) => item.id !== itemId));
-    setMessages((prev) => prev.filter((msg) => msg.itemId !== itemId));
-  }, []);
-
-  const setMatchQuality = useCallback((itemId: string, quality: MatchQuality) => {
-    setItems((prev) =>
-      prev.map((item) => (item.id === itemId ? { ...item, matchQuality: quality } : item)),
-    );
-  }, []);
-
-  const sendMessage = useCallback((itemId: string, sender: string, text: string) => {
-    const msg: ChatMessage = {
-      id: genMsgId(),
-      itemId,
-      sender,
-      text,
-      createdAt: Date.now(),
-    };
-    setMessages((prev) => [...prev, msg]);
-  }, []);
-
-  const deleteItem = useCallback((itemId: string) => {
-    setItems((prev) => prev.filter((item) => item.id !== itemId));
-    setMessages((prev) => prev.filter((msg) => msg.itemId !== itemId));
-  }, []);
+  // --- chat ---
+  const sendMessage = useCallback(
+    async (itemId: string, sender: string, text: string) => {
+      if (!currentUser) throw new Error('Not signed in');
+      const claim = claimsCache.current.find((c) => c.item_id === itemId);
+      if (!claim) throw new Error('No claim found for this chat');
+      const { data, error } = await supabase
+        .from('chat_messages')
+        .insert({
+          claim_id: claim.id,
+          sender_id: currentUser.id,
+          sender_name: sender,
+          text,
+        })
+        .select()
+        .single();
+      if (error) throw new Error(error.message);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: data.id,
+          itemId,
+          sender: data.sender_name,
+          text: data.text,
+          createdAt: new Date(data.created_at).getTime(),
+        },
+      ]);
+    },
+    [currentUser],
+  );
 
   return {
     items,
     messages,
     currentUser,
+    authReady,
+    authError,
     register,
     login,
     logout,

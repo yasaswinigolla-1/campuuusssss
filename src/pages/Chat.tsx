@@ -32,14 +32,17 @@ export function Chat({ store, item, onBack }: Props) {
   function handleSend(e: FormEvent) {
     e.preventDefault();
     if (!text.trim()) return;
-    store.sendMessage(current.id, userName, text.trim());
+    store.sendMessage(current.id, userName, text.trim()).catch((err) => show(err.message, 'error'));
     setText('');
   }
 
   function handleMarkReturned() {
-    store.markReturned(current.id);
-    show('Item marked as returned — case closed!', 'success');
-    onBack();
+    store.markReturned(current.id)
+      .then(() => {
+        show('Item marked as returned — case closed!', 'success');
+        onBack();
+      })
+      .catch((err) => show(err.message, 'error'));
   }
 
   return (
@@ -66,7 +69,7 @@ export function Chat({ store, item, onBack }: Props) {
         <div className="flex items-center gap-2">
           {current.status === 'returned' && (
             <button
-              onClick={() => { store.deleteItem(current.id); onBack(); }}
+              onClick={() => { store.deleteItem(current.id).then(onBack).catch((err) => show(err.message, 'error')); }}
               className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-50"
             >
               <Trash2 className="h-3.5 w-3.5" />

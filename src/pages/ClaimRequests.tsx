@@ -28,17 +28,19 @@ export function ClaimRequests({ store, onOpenChat, onViewProgress }: Props) {
   );
 
   function handleApprove(itemId: string, isLost: boolean) {
-    store.approveClaim(itemId);
-    show(isLost ? 'Approved — chat with the finder to arrange the handover' : 'Claim approved — chat with the owner to arrange the handover', 'success');
+    store.approveClaim(itemId)
+      .then(() => show(isLost ? 'Approved — chat with the finder to arrange the handover' : 'Claim approved — chat with the owner to arrange the handover', 'success'))
+      .catch((err) => show(err.message, 'error'));
   }
 
   function handleReject(itemId: string, isLost: boolean) {
-    store.rejectClaim(itemId);
-    show(isLost ? 'Rejected — your item is back open for new messages' : 'Claim rejected — item is back open for claims', 'info');
+    store.rejectClaim(itemId)
+      .then(() => show(isLost ? 'Rejected — your item is back open for new messages' : 'Claim rejected — item is back open for claims', 'info'))
+      .catch((err) => show(err.message, 'error'));
   }
 
   function handleMatchChange(itemId: string, quality: MatchQuality) {
-    store.setMatchQuality(itemId, quality);
+    store.setMatchQuality(itemId, quality).catch((err) => show(err.message, 'error'));
   }
 
   return (

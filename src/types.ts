@@ -13,15 +13,18 @@ export interface ReportedItem {
   status: ItemStatus;
   claimText: string | null;
   claimantName: string | null;
+  claimantId: string | null;
   matchQuality: MatchQuality | null;
   reportedBy: string;
+  reporterId: string;
+  claimId: string | null;
   createdAt: number;
 }
 
 export interface User {
+  id: string;
   email: string;
   name: string;
-  password: string;
 }
 
 export interface ChatMessage {

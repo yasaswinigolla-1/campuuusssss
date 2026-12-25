@@ -19,6 +19,11 @@ export function LoginRegister({ store, onSuccess }: Props) {
     e.preventDefault();
     setError('');
 
+    void handleSubmitAsync();
+  }
+
+  async function handleSubmitAsync() {
+
     if (mode === 'register') {
       if (!email.trim() || !name.trim() || !password) {
         setError('Please fill in all fields.');
@@ -33,7 +38,7 @@ export function LoginRegister({ store, onSuccess }: Props) {
         return;
       }
       setLoading(true);
-      const err = store.register(email.trim(), name.trim(), password);
+      const err = await store.register(email.trim(), name.trim(), password);
       setLoading(false);
       if (err) {
         setError(err);
@@ -50,7 +55,7 @@ export function LoginRegister({ store, onSuccess }: Props) {
         return;
       }
       setLoading(true);
-      const err = store.login(email.trim(), password);
+      const err = await store.login(email.trim(), password);
       setLoading(false);
       if (err) {
         setError(err);

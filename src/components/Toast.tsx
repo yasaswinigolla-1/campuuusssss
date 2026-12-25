@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 import { CheckCircle2, X } from 'lucide-react';
 
-type ToastType = 'success' | 'info';
+type ToastType = 'success' | 'info' | 'error';
 interface ToastMsg {
   id: number;
   message: string;

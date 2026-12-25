@@ -39,10 +39,22 @@ export function ItemDetail({ store, item, onBack, onOpenChat, onNavigateClaims }
   function handleSubmitClaim() {
     if (!claimText.trim()) return;
     setSubmitting(true);
-    store.submitClaim(current.id, claimText.trim(), claimantName.trim() || 'Anonymous');
-    setSubmitting(false);
-    setClaimText('');
-    show(isLost ? 'Thanks for stepping up! The owner will review your message.' : 'Claim submitted! The finder will review your details.', 'success');
+    store.submitClaim(current.id, claimText.trim(), claimantName.trim() || 'Anonymous')
+      .then(() => {
+        setSubmitting(false);
+        setClaimText('');
+        show(isLost ? 'Thanks for stepping up! The owner will review your message.' : 'Claim submitted! The finder will review your details.', 'success');
+      })
+      .catch((err) => {
+        setSubmitting(false);
+        show(err.message, 'error');
+      });
+  }
+
+  function handleDelete() {
+    store.deleteItem(current.id)
+      .then(onBack)
+      .catch((err) => show(err.message, 'error'));
   }
 
   // Progress tracker adapts to owner vs visitor and lost vs found
@@ -239,7 +251,7 @@ export function ItemDetail({ store, item, onBack, onOpenChat, onNavigateClaims }
               This item has been returned to its owner.
             </p>
             <button
-              onClick={() => { store.deleteItem(current.id); onBack(); }}
+              onClick={handleDelete}
               className="inline-flex items-center gap-2 rounded-lg border border-rose-200 bg-white px-4 py-2 text-sm font-semibold text-rose-600 transition-colors hover:bg-rose-50"
             >
               <Trash2 className="h-4 w-4" />
